@@ -100,7 +100,7 @@ export function ClientDetailDialog({
                   <Row label="Contacts" value={quota(limits.maxContacts)} />
                   <Row label="Pipelines" value={quota(limits.maxPipelines)} />
                   <Row label="Email templates" value={quota(limits.maxTemplates)} />
-                  <Row label="Staff members" value={quota(limits.maxStaff)} />
+                  <Row label="Seats (incl. owner)" value={limits.seats ? String(limits.seats) : limits.maxStaff ? String(limits.maxStaff + 1) : quota(0)} />
                 </>
               )}
             </dl>

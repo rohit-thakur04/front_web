@@ -163,6 +163,12 @@ export function StaffManager() {
 
         {/* Hidden while the list is empty: there the button lives inside the
             empty-state card, as its single obvious next step. */}
+        {/* Seats include the owner, so the owner is always one of them. */}
+        {view === "members" && !!catalog?.seats && (
+          <span className={`mb-2 ml-auto text-sm ${staff.length + 1 >= catalog.seats ? "text-amber-700" : "text-slate-500"}`}>
+            Seats used {staff.length + 1} of {catalog.seats}
+          </span>
+        )}
         {view === "members" && staff.length > 0 && (
           <button
             onClick={() => setEditing({})}

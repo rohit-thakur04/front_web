@@ -67,6 +67,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               : "Your subscription is inactive, so your account is locked. Contact us to restore access."}
           </p>
         )}
+        {/* No plan is the basic tier: dashboard, contacts and the board only. */}
+        {user?.role === "client" && !user.planId && (
+          <p role="status" className="bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
+            Your account has the basic features only (dashboard, contacts and pipeline). Ask your agency to assign a
+            plan to unlock workflows, email, WhatsApp and the rest.
+          </p>
+        )}
         <main>{children}</main>
       </div>
     </div>

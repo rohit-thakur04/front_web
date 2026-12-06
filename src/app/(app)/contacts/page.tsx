@@ -23,6 +23,7 @@ import {
 } from "@/lib/contactFilters";
 import type { Contact, ContactsResponse, Pipeline, Stage } from "@/lib/types";
 import { ImportDialog } from "@/components/ImportDialog";
+import { ContactGroupPicker } from "@/components/ContactGroups";
 import { CardDialog } from "@/components/CardDialog";
 import { Icon } from "@/components/icons";
 import { PageHeader, StatTile } from "@/components/ui";
@@ -274,6 +275,7 @@ export default function ContactsPage() {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        <ContactGroupPicker filter={filter} onApply={setFilter} />
         <ContactSearch
           value={filter.search}
           onChange={(search) => setFilter((f) => ({ ...f, search }))}

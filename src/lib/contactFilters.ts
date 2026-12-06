@@ -23,6 +23,7 @@ export interface FilterableContact {
   createdAt: string;
   /** Whether an email sequence is currently running for this contact. */
   hasAutomation?: boolean;
+  tags?: string[];
 }
 
 /** A yes/no/either filter. "" means the filter is off. */
@@ -43,6 +44,8 @@ export interface ContactFilter {
   addedFrom: string; // yyyy-mm-dd
   addedTo: string; // yyyy-mm-dd
   automation: Tri;
+  /** Has this tag (any case). Optional so filters saved before it still load. */
+  tag?: string;
 }
 
 export const EMPTY_FILTER: ContactFilter = {
@@ -56,6 +59,7 @@ export const EMPTY_FILTER: ContactFilter = {
   addedFrom: "",
   addedTo: "",
   automation: "",
+  tag: "",
 };
 
 /** True when a tri-state filter rejects the value it was given. */
@@ -90,6 +94,9 @@ export function matchesFilter(row: FilterableContact, f: ContactFilter): boolean
     if (!haystack.includes(term)) return false;
   }
 
+  const tag = (f.tag ?? "").trim().toLowerCase();
+  if (tag && !(row.tags ?? []).some((t) => t.toLowerCase() === tag)) return false;
+
   if (f.pipelineId && row.pipelineId !== f.pipelineId) return false;
   if (f.stageId && row.stageId !== f.stageId) return false;
 
@@ -120,6 +127,7 @@ export function activeFilterCount(f: ContactFilter): number {
   if (f.automation) n++;
   if (f.minValue !== "" || f.maxValue !== "") n++;
   if (f.addedFrom || f.addedTo) n++;
+  if (f.tag?.trim()) n++;
   return n;
 }
 
@@ -144,6 +152,9 @@ export function filterChips(
   const chips: FilterChip[] = [];
   const yesNo = (t: Tri, yes: string, no: string) => (t === "yes" ? yes : no);
 
+  if (f.tag?.trim()) {
+    chips.push({ key: "tag", label: `Tag: ${f.tag.trim()}`, clear: { tag: "" } });
+  }
   if (f.pipelineId) {
     chips.push({
       key: "pipelineId",

@@ -230,6 +230,20 @@ export default function WabaListPage() {
                 <td className="px-3 py-2 text-slate-600">{t.language}</td>
                 <td className="px-3 py-2">
                   {(() => {
+                    // Without a connected account nothing here can be checked
+                    // against Meta, so an old APPROVED or PENDING would be a claim
+                    // the page cannot back. Drafts stay drafts.
+                    if (connected === false && t.status !== "DRAFT") {
+                      return (
+                        <span
+                          title={`Last known: ${t.status}. Connect WhatsApp and click Sync from Meta to check it.`}
+                          className={`inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_FALLBACK.pill}`}
+                        >
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_FALLBACK.dot}`} />
+                          Not connected
+                        </span>
+                      );
+                    }
                     const style = STATUS_STYLES[t.status] ?? STATUS_FALLBACK;
                     return (
                       <span

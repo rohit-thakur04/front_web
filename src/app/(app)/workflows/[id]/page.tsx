@@ -1128,6 +1128,16 @@ function TriggerConfig({
         />
       )}
 
+      {item.key === "google_lead_form" && (
+        <GoogleLeadOptions
+          formId={str("googleFormId")}
+          stageId={str("stageId")}
+          pipelines={pipelines}
+          stages={stages}
+          onConfig={onConfig}
+        />
+      )}
+
       {item.key === "webhook_in" && (
         <div className="mb-4 space-y-3">
           <WebhookAddress url={webhookUrl} />
@@ -1203,6 +1213,92 @@ function TriggerConfig({
           Remove trigger
         </button>
       </div>
+    </div>
+  );
+}
+
+/*
+The Google / YouTube Lead Form trigger. Google has nothing to connect: the client
+pastes this account's URL and key into the lead form's "Lead delivery" section.
+*/
+function GoogleLeadOptions({
+  formId,
+  stageId,
+  pipelines,
+  stages,
+  onConfig,
+}: {
+  formId: string;
+  stageId: string;
+  pipelines: Pipeline[];
+  stages: Stage[];
+  onConfig: (patch: Record<string, unknown>) => void;
+}) {
+  const [setup, setSetup] = useState<{ url: string; key: string } | null>(null);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState("");
+
+  useEffect(() => {
+    api<{ url: string; key: string }>("/google-leads/setup")
+      .then(setSetup)
+      .catch((e) => setError(e instanceof Error ? e.message : "Could not load the Google setup"));
+  }, []);
+
+  async function copy(label: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(label);
+      setTimeout(() => setCopied(""), 2000);
+    } catch {
+      setCopied("");
+    }
+  }
+
+  if (error) return <p className="mb-4 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700">{error}</p>;
+  return (
+    <div className="mb-4 space-y-3">
+      <div className="rounded-lg border border-slate-200 p-3 text-sm">
+        <p className="font-medium">Connect your Google Ads lead form</p>
+        <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-xs text-slate-600">
+          <li>In Google Ads, open the lead form (Assets → Lead forms) and find <b>Lead delivery</b>.</li>
+          <li>Paste the <b>Webhook URL</b> and <b>Key</b> below, then click <b>Send test data</b>.</li>
+          <li>A test contact tagged <code>test-lead</code> appears in Contacts. Publish this workflow to act on real leads.</li>
+        </ol>
+        {!setup ? (
+          <p className="mt-2 text-xs text-slate-500">Loading…</p>
+        ) : (
+          ([
+            ["Webhook URL", setup.url],
+            ["Key", setup.key],
+          ] as const).map(([label, value]) => (
+            <div key={label} className="mt-2">
+              <p className="mb-1 text-xs font-medium text-slate-500">{label}</p>
+              <div className="flex gap-2">
+                <input readOnly value={value} className="input flex-1 font-mono text-xs" onFocus={(e) => e.target.select()} />
+                <button type="button" onClick={() => copy(label, value)} className="rounded-lg border border-slate-300 px-3 text-xs hover:bg-slate-50">
+                  {copied === label ? "Copied" : "Copy"}
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+        <p className="mt-2 text-xs text-slate-500">
+          One URL and key for every form in this account. Every lead becomes a contact tagged <code>google-lead</code>, even
+          when no workflow is listening.
+        </p>
+      </div>
+      <TriggerField label="Only one form?" hint="The form ID from Google Ads. Leave blank to run for every Google lead form.">
+        <input className="input" value={formId} placeholder="e.g. 123456789" onChange={(e) => onConfig({ googleFormId: e.target.value.trim() })} />
+      </TriggerField>
+      <TriggerField label="Where should new contacts land?" hint="Used only for people not already on file.">
+        <StagePicker
+          value={stageId}
+          pipelines={pipelines}
+          stages={stages}
+          anyLabel="First stage of the first pipeline"
+          onChange={(v) => onConfig({ stageId: v })}
+        />
+      </TriggerField>
     </div>
   );
 }

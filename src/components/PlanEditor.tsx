@@ -66,6 +66,7 @@ function blankPlan(): Omit<Plan, "_id" | "ownerId" | "createdAt" | "updatedAt"> 
     limits: {
       monthlyEmailLimit: 1000,
       maxStaff: 0,
+      seats: 0,
       maxContacts: 0,
       maxPipelines: 0,
       maxTemplates: 0,
@@ -197,7 +198,7 @@ export function PlanEditor({ plan, onClose, onSaved }: Props) {
             <p className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>
           )}
 
-          {tab === "basic" && <BasicTab draft={draft} patch={patch} />}
+          {tab === "basic" && <BasicTab draft={draft} patch={patch} catalog={catalog} />}
           {tab === "pricing" && <PricingTab draft={draft} patch={patch} />}
           {tab === "features" && <FeaturesTab draft={draft} patch={patch} catalog={catalog} />}
           {tab === "chatbot" && <ChatbotTab draft={draft} patch={patch} />}
@@ -241,9 +242,53 @@ export function PlanEditor({ plan, onClose, onSaved }: Props) {
 type Draft = ReturnType<typeof blankPlan>;
 type PatchFn = (p: Partial<Draft>) => void;
 
-function BasicTab({ draft, patch }: { draft: Draft; patch: PatchFn }) {
+/*
+Starting points for the three plans sold. Only features that actually gate
+something are switched on, so the plans really differ; the rest stay off until
+they are built. Prices are left for the admin.
+*/
+const BASIC = ["dashboard", "pipeline", "contacts"];
+const STARTER = [...BASIC, "bulk_import", "email", "workflows", "forms", "sites", "urls", "meta_leads", "custom_fields"];
+const GROWTH = [...STARTER, "whatsapp", "waba", "inbox", "bulk_campaigns", "google_leads", "manage_staff"];
+const PRESETS = [
+  { name: "Starter", seats: 1, keys: STARTER, chatbot: false, hint: "1 seat · email, forms, workflows" },
+  { name: "Growth", seats: 4, keys: GROWTH, chatbot: false, hint: "4 seats · + WhatsApp, Inbox, broadcasts, Google leads" },
+  { name: "Scale", seats: 6, keys: GROWTH, chatbot: true, hint: "6 seats · + AI assistant" },
+];
+
+function BasicTab({ draft, patch, catalog }: { draft: Draft; patch: PatchFn; catalog: FeatureGroup[] }) {
+  function applyPreset(p: (typeof PRESETS)[number]) {
+    const features: Record<string, boolean> = {};
+    for (const g of catalog) for (const f of g.features) features[f.key] = p.keys.includes(f.key);
+    patch({
+      name: draft.name.trim() ? draft.name : p.name,
+      features,
+      limits: { ...draft.limits, seats: p.seats, maxStaff: 0 },
+      chatbot: { ...(draft.chatbot ?? blankChatbot()), enabled: p.chatbot },
+    });
+  }
   return (
     <div className="space-y-5">
+      <div className="rounded-xl border border-dashed border-slate-300 p-3">
+        <p className="text-sm font-medium">Start from a preset</p>
+        <p className="mb-2 text-xs text-slate-500">
+          Sets features, seats and the AI assistant. Review the Features tab and set prices before saving.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {PRESETS.map((p) => (
+            <button
+              key={p.name}
+              type="button"
+              disabled={catalog.length === 0}
+              onClick={() => applyPreset(p)}
+              className="rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-blue-400 hover:bg-blue-50 disabled:opacity-50"
+            >
+              <span className="block text-sm font-medium">{p.name}</span>
+              <span className="block text-xs text-slate-500">{p.hint}</span>
+            </button>
+          ))}
+        </div>
+      </div>
       <div>
         <div className="flex items-center justify-between">
           <label className="text-sm font-medium">
@@ -500,10 +545,10 @@ function FeaturesTab({
         </p>
         <div className="space-y-2">
           <LimitRow
-            label="Staff Members"
-            hint="Max team members (0 = unlimited)"
-            value={limits.maxStaff}
-            onChange={(v) => patch({ limits: { ...limits, maxStaff: v } })}
+            label="Seats"
+            hint="People who can sign in, the account owner included: 1 = owner only (0 = unlimited)"
+            value={limits.seats || (limits.maxStaff ? limits.maxStaff + 1 : 0)}
+            onChange={(v) => patch({ limits: { ...limits, seats: v, maxStaff: 0 } })}
           />
           <LimitRow
             label="Contacts"

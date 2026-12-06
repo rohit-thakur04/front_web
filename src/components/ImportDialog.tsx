@@ -27,7 +27,7 @@ interface Props {
 // server's per-request cap. The overall file cap is generous because batching
 // keeps each request small.
 const MAX_ROWS = 50000;
-const BATCH_SIZE = 200;
+const BATCH_SIZE = 1000;
 
 interface Progress {
   done: number;

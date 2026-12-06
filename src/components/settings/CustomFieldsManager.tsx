@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import type { CustomField } from "@/lib/types";
 
 // Settings → Custom Fields: a tenant's own contact fields.
@@ -11,6 +12,7 @@ export function CustomFieldsManager() {
   const [type, setType] = useState<CustomField["type"]>("text");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const canEdit = useAuth().hasFeature("custom_fields");
 
   useEffect(() => {
     api<CustomField[]>("/custom-fields")
@@ -45,7 +47,12 @@ export function CustomFieldsManager() {
 
   return (
     <div className="max-w-2xl space-y-4">
-      <form onSubmit={add} className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-4">
+      {!canEdit && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          Your plan doesn&apos;t include creating custom fields. Fields already set up still show on contacts.
+        </p>
+      )}
+      {canEdit && <form onSubmit={add} className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-4">
         <label className="flex-1 text-sm">
           Field name
           <input className="input mt-1 w-full" required maxLength={60} placeholder="e.g. City" value={label} onChange={(e) => setLabel(e.target.value)} />
@@ -61,7 +68,7 @@ export function CustomFieldsManager() {
         <button disabled={busy} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
           Add field
         </button>
-      </form>
+      </form>}
       {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
       <div className="rounded-xl border border-slate-200 bg-white">
         {fields === null ? (
@@ -80,7 +87,7 @@ export function CustomFieldsManager() {
                     {f.type} · in emails and messages as <code>{`{{contact.${f.key}}}`}</code>
                   </p>
                 </div>
-                <button onClick={() => remove(f)} className="rounded-lg px-2 py-1 text-sm text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+                <button hidden={!canEdit} onClick={() => remove(f)} className="rounded-lg px-2 py-1 text-sm text-slate-400 hover:bg-rose-50 hover:text-rose-600">
                   Delete
                 </button>
               </li>

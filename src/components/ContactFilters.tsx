@@ -137,6 +137,15 @@ export function FilterButton({
               </p>
             )}
 
+            <Row label="Tag">
+              <input
+                value={filter.tag ?? ""}
+                placeholder="e.g. hot-lead"
+                onChange={(e) => set({ tag: e.target.value })}
+                className={NUM}
+              />
+            </Row>
+
             <TriRow
               label="Email"
               value={filter.hasEmail}

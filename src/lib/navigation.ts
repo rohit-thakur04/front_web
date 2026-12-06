@@ -133,6 +133,14 @@ export const NAV_GROUPS: NavGroup[] = [
         hint: "Trackable links, and link rotation",
         keywords: ["link", "url", "short", "rotator", "campaign", "utm"],
       },
+      {
+        href: "/ads",
+        label: "Ads",
+        icon: "Percent",
+        feature: "meta_leads",
+        hint: "Facebook ads, spend and pause/resume",
+        keywords: ["ads", "facebook", "instagram", "meta", "spend", "campaign", "pause"],
+      },
     ],
   },
   {
@@ -142,7 +150,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/broadcasts",
         label: "Broadcast",
         icon: "Send",
-        feature: "bulk_import",
+        feature: "bulk_campaigns",
         hint: "One message to many contacts",
         keywords: ["bulk", "campaign", "blast", "newsletter", "mass"],
       },
@@ -153,6 +161,14 @@ export const NAV_GROUPS: NavGroup[] = [
         feature: "email",
         hint: "Sequences by stage and day",
         keywords: ["email", "drip", "sequence", "template", "follow up"],
+      },
+      {
+        href: "/inbox",
+        label: "Inbox",
+        icon: "Chat",
+        feature: "inbox",
+        hint: "WhatsApp conversations",
+        keywords: ["inbox", "chat", "conversation", "reply", "whatsapp", "messages", "unread"],
       },
       {
         href: "/waba",

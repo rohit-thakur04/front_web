@@ -39,6 +39,8 @@ export type StaffMember = User;
 export interface StaffPermissionCatalog {
   groups: FeatureGroup[];
   available: string[];
+  /** Seats on the plan, owner included; 0 = unlimited. */
+  seats?: number;
 }
 
 // A reusable staff role: a named permission set at a hierarchy level.
@@ -655,6 +657,8 @@ export interface PlanTax {
 export interface PlanLimits {
   monthlyEmailLimit: number;
   maxStaff: number;
+  /** People who can sign in, owner included; 0 = unlimited. */
+  seats?: number;
   maxContacts: number;
   maxPipelines: number;
   maxTemplates: number;
@@ -941,4 +945,43 @@ export interface ShortURL {
   shortUrl?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Inbox: one WhatsApp conversation in the list. */
+export interface Conversation {
+  cardId: string;
+  name: string;
+  phone: string;
+  lastText: string;
+  lastDirection: "in" | "out";
+  lastAt: string;
+  unread: number;
+  windowOpen: boolean;
+}
+
+/** Inbox: one message, either way. */
+export interface InboxMessage {
+  _id: string;
+  direction: "in" | "out";
+  text: string;
+  templateName?: string;
+  status?: "sent" | "delivered" | "read" | "failed" | "simulated";
+  error?: string;
+  createdAt: string;
+  readAt?: string;
+}
+
+export interface InboxThread {
+  contact: { _id: string; name: string; phone: string; email: string; tags: string[] };
+  messages: InboxMessage[];
+  windowOpen: boolean;
+  windowClosesAt: string | null;
+}
+
+/** A saved contact filter, shown as a group on Contacts and in Broadcast. */
+export interface ContactGroup {
+  _id: string;
+  name: string;
+  filter: Partial<import("./contactFilters").ContactFilter>;
+  createdAt: string;
 }

@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/ui";
-import type { EmailTemplate, Pipeline, Stage, WabaTemplate } from "@/lib/types";
+import type { ContactsResponse, EmailTemplate, Pipeline, Stage, WabaTemplate } from "@/lib/types";
+import { groupFilter, useContactGroups } from "@/components/ContactGroups";
+import { matchesFilter } from "@/lib/contactFilters";
 
 type Channel = "email" | "whatsapp";
 
@@ -50,6 +52,8 @@ export default function BroadcastsPage() {
   const [stages, setStages] = useState<Stage[]>([]);
   const [pipelineId, setPipelineId] = useState("");
   const [stageId, setStageId] = useState("");
+  const { groups } = useContactGroups();
+  const [groupId, setGroupId] = useState("");
 
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
   const [wabaTemplates, setWabaTemplates] = useState<WabaTemplate[]>([]);
@@ -122,9 +126,18 @@ export default function BroadcastsPage() {
     setResult(null);
     setCost(null);
     try {
+      // A group is a saved filter evaluated in the browser, so its members are
+      // resolved here and the server only checks reachability for those ids.
+      const g = groups.find((x) => x._id === groupId);
+      let cardIds: string[] | undefined;
+      if (g) {
+        const f = groupFilter(g);
+        const { contacts } = await api<ContactsResponse>("/contacts");
+        cardIds = contacts.filter((c) => matchesFilter(c, f)).map((c) => c._id);
+      }
       const a = await api<Audience>("/broadcasts/audience", {
         method: "POST",
-        body: { channel, pipelineId, stageId },
+        body: g ? { channel, cardIds } : { channel, pipelineId, stageId },
       });
       setAudience(a);
 
@@ -232,7 +245,27 @@ export default function BroadcastsPage() {
       <div className="space-y-4">
         <section className="rounded-xl border border-slate-200 bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold">Who gets it</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+          {groups.length > 0 && (
+            <div className="mb-3">
+              <label className="mb-1 block text-sm font-medium">Contact group</label>
+              <select
+                value={groupId}
+                onChange={(e) => {
+                  setGroupId(e.target.value);
+                  setAudience(null);
+                }}
+                className="input"
+              >
+                <option value="">None, use pipeline and stage</option>
+                {groups.map((g) => (
+                  <option key={g._id} value={g._id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className={`grid gap-3 sm:grid-cols-2 ${groupId ? "hidden" : ""}`}>
             <div>
               <label className="mb-1 block text-sm font-medium">Pipeline</label>
               <select
