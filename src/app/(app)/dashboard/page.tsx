@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AutomationLog, Contact, ContactsResponse, Pipeline, Stage, User } from "@/lib/types";
 import { Icon } from "@/components/icons";
-import { PageHeader, Section, StatTile } from "@/components/ui";
+import { Figures, PageHeader, Section, Segmented } from "@/components/ui";
 import { AttentionStrip } from "@/components/AttentionStrip";
 import { AreaTrend, BarList, Meter, StackedColumns } from "@/components/charts";
 
@@ -59,20 +59,19 @@ function dailySeries<T extends { createdAt: string }>(rows: T[], n: number, weig
 }
 
 const RANGES = [
-  { key: "7", label: "Last 7 days", days: 7 },
-  { key: "30", label: "Last 30 days", days: 30 },
-  { key: "90", label: "Last 90 days", days: 90 },
+  { key: "7", label: "7 days", days: 7 },
+  { key: "30", label: "30 days", days: 30 },
+  { key: "90", label: "90 days", days: 90 },
   { key: "all", label: "All time", days: 0 },
 ] as const;
 type RangeKey = (typeof RANGES)[number]["key"];
 
 // Sections a viewer can hide or reorder; the choice is kept in this browser.
 const SECTIONS = [
-  { key: "pipeline", label: "Pipeline & Contacts" },
+  { key: "pipeline", label: "Pipeline and contacts" },
   { key: "stages", label: "Where your contacts are" },
   { key: "activity", label: "Activity" },
-  { key: "email", label: "Email Automation" },
-  { key: "reach", label: "Reachability" },
+  { key: "email", label: "Email automation" },
 ] as const;
 type SectionKey = (typeof SECTIONS)[number]["key"];
 const LAYOUT_KEY = "dashboard-layout";
@@ -335,30 +334,23 @@ export default function DashboardPage() {
         subtitle={today}
         actions={
           <>
-            <button
-              onClick={exportCsv}
-              className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
-            >
-              <Icon.Download width={16} height={16} className="text-slate-500" />
+            {/* Secondary actions are quiet text buttons; the board is the one
+                filled action on the page. */}
+            <button onClick={exportCsv} className={GHOST}>
+              <Icon.Download width={15} height={15} className="text-slate-500" />
               Export
             </button>
-            <button
-              onClick={() => setCustomizing((v) => !v)}
-              aria-expanded={customizing}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
-            >
+            <button onClick={() => setCustomizing((v) => !v)} aria-expanded={customizing} className={GHOST}>
+              <Icon.Columns width={15} height={15} className="text-slate-500" />
               Customize
             </button>
-            <button
-              onClick={load}
-              className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
-            >
-              <Icon.Refresh width={16} height={16} className="text-slate-500" />
+            <button onClick={load} className={GHOST}>
+              <Icon.Refresh width={15} height={15} className="text-slate-500" />
               Refresh
             </button>
             <Link
               href="/board"
-              className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+              className="ml-1 rounded-md bg-blue-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
             >
               Open board
             </Link>
@@ -375,11 +367,7 @@ export default function DashboardPage() {
       )}
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <select className="input w-40" aria-label="Date range" value={range} onChange={(e) => setRange(e.target.value as RangeKey)}>
-          {RANGES.map((r) => (
-            <option key={r.key} value={r.key}>{r.label}</option>
-          ))}
-        </select>
+        <Segmented label="Date range" value={range} options={RANGES} onChange={setRange} />
         {team.length > 0 && (
           <select className="input w-48" aria-label="Team member" value={member} onChange={(e) => setMember(e.target.value)}>
             <option value="">Everyone</option>
@@ -395,7 +383,7 @@ export default function DashboardPage() {
       </div>
 
       {customizing && (
-        <div className="mb-5 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="mb-5 rounded-lg border border-slate-200 bg-white p-4">
           <p className="mb-2 text-sm font-medium">Show and order sections</p>
           <ul className="space-y-1.5">
             {layout.order.map((k, i) => {
@@ -430,19 +418,23 @@ export default function DashboardPage() {
       ) : (
         <div className="flex flex-col">
           <div style={{ order: layout.order.indexOf("pipeline") }} hidden={layout.hidden.includes("pipeline")}>
-          <Section title="Pipeline & Contacts">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatTile label="Pipelines" value={metrics.pipelines} icon="Board" tone="blue" />
-              <StatTile label={range === "all" ? "Total contacts" : "Contacts added"} value={metrics.contacts} icon="Contacts" tone="violet" />
-              <StatTile label="Pipeline value" value={inr(metrics.totalValue)} icon="Money" tone="green" />
-              <StatTile
-                label="Active automations"
-                value={metrics.activeAutomations}
-                icon="Sparkle"
-                tone="amber"
-                badge={metrics.activeAutomations > 0 ? "running" : "idle"}
-              />
-            </div>
+          <Section title="Pipeline and contacts">
+            <Figures
+              items={[
+                { label: "Pipeline value", value: inr(metrics.totalValue), accent: true },
+                {
+                  label: range === "all" ? "Total contacts" : "Contacts added",
+                  value: metrics.contacts.toLocaleString("en-IN"),
+                  href: "/contacts",
+                },
+                {
+                  label: "In an automation",
+                  value: metrics.activeAutomations.toLocaleString("en-IN"),
+                  note: metrics.activeAutomations > 0 ? "Running now" : "None running",
+                },
+                { label: "Pipelines", value: metrics.pipelines, href: "/board" },
+              ]}
+            />
           </Section>
           </div>
 
@@ -462,7 +454,7 @@ export default function DashboardPage() {
                     value={pipelineFilter}
                     onChange={(e) => setPipelineFilter(e.target.value)}
                     aria-label="Filter by pipeline"
-                    className="rounded-lg border border-slate-300 px-2 py-1 text-xs"
+                    className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
                   >
                     <option value="">All pipelines</option>
                     {pipelineList.map((p) => (
@@ -514,33 +506,21 @@ export default function DashboardPage() {
           </div>
 
           <div style={{ order: layout.order.indexOf("email") }} hidden={layout.hidden.includes("email")}>
-          <Section title="Email Automation">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatTile label="Emails sent" value={metrics.emailsSent} icon="Send" tone="blue" />
-              <StatTile
-                label="Sequences completed"
-                value={metrics.sequencesCompleted}
-                icon="Check"
-                tone="green"
-              />
-              <StatTile
-                label="Failed sends"
-                value={metrics.emailsFailed}
-                icon="Mail"
-                tone={metrics.emailsFailed > 0 ? "rose" : "slate"}
-                badge={metrics.emailsFailed > 0 ? "needs attention" : "healthy"}
-              />
-              <StatTile label="Email coverage" value={emailCoverage} icon="Percent" tone="violet" />
-            </div>
-          </Section>
-          </div>
-
-          <div style={{ order: layout.order.indexOf("reach") }} hidden={layout.hidden.includes("reach")}>
-          <Section title="Reachability">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatTile label="With email" value={metrics.withEmail} icon="Mail" tone="blue" />
-              <StatTile label="With phone" value={metrics.withPhone} icon="Phone" tone="green" />
-            </div>
+          <Section title="Email automation">
+            <Figures
+              items={[
+                { label: "Emails sent", value: metrics.emailsSent.toLocaleString("en-IN") },
+                { label: "Sequences completed", value: metrics.sequencesCompleted.toLocaleString("en-IN") },
+                {
+                  label: "Failed sends",
+                  value: metrics.emailsFailed.toLocaleString("en-IN"),
+                  danger: metrics.emailsFailed > 0,
+                  note: metrics.emailsFailed > 0 ? "Open the logs to see why" : "Nothing failed",
+                  href: metrics.emailsFailed > 0 ? "/logs" : undefined,
+                },
+                { label: "Contacts with an email", value: emailCoverage },
+              ]}
+            />
           </Section>
           </div>
         </div>
@@ -566,10 +546,10 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`viz rounded-xl border border-slate-200 bg-white p-5 ${className}`}>
+    <div className={`viz rounded-lg border border-slate-200 bg-white p-5 shadow-[var(--ark-shadow-rest)] ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold">{title}</h3>
+          <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
           {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
         </div>
         {action}
@@ -579,16 +559,17 @@ function Card({
   );
 }
 
+const GHOST =
+  "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900";
+
 function DashboardSkeleton() {
   return (
-    <div className="space-y-6">
-      {[0, 1].map((row) => (
-        <div key={row} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white" />
-          ))}
-        </div>
-      ))}
+    <div className="space-y-7">
+      <div className="h-[106px] animate-pulse rounded-lg border border-slate-200 bg-white" />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="h-64 animate-pulse rounded-lg border border-slate-200 bg-white lg:col-span-2" />
+        <div className="h-64 animate-pulse rounded-lg border border-slate-200 bg-white" />
+      </div>
     </div>
   );
 }

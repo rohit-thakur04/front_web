@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Icon, type IconName } from "./icons";
 
 /** Page title bar with an optional subtitle and right-aligned actions. */
@@ -35,11 +36,10 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mb-6">
-      {/* An eyebrow rather than a third weight of bold text. The page title,
-          the section and the tile labels were all competing at similar
-          strength, which left nothing leading the eye. */}
-      <h2 className="mb-3 text-xs font-semibold tracking-[0.06em] text-slate-500 uppercase">
+    <section className="mb-7">
+      {/* The display serif at a small size, in sentence case: it leads the eye
+          without shouting, which the old all-caps eyebrow did. */}
+      <h2 className="mb-3 font-[family-name:var(--font-display)] text-[15px] font-semibold tracking-[-0.005em] text-slate-800">
         {title}
       </h2>
       {children}
@@ -49,12 +49,15 @@ export function Section({
 
 type Tone = "blue" | "green" | "violet" | "amber" | "slate" | "rose";
 
+// One neutral icon treatment. A different tint per tile was decoration that
+// said nothing, and it fought the coral accent; colour now means a problem.
+const NEUTRAL = { bg: "bg-slate-100", fg: "text-slate-600" };
 const TONE: Record<Tone, { bg: string; fg: string }> = {
-  blue: { bg: "bg-blue-50", fg: "text-blue-600" },
-  green: { bg: "bg-emerald-50", fg: "text-emerald-600" },
-  violet: { bg: "bg-violet-50", fg: "text-violet-600" },
-  amber: { bg: "bg-amber-50", fg: "text-amber-600" },
-  slate: { bg: "bg-slate-100", fg: "text-slate-600" },
+  blue: NEUTRAL,
+  green: NEUTRAL,
+  violet: NEUTRAL,
+  amber: NEUTRAL,
+  slate: NEUTRAL,
   rose: { bg: "bg-rose-50", fg: "text-rose-600" },
 };
 
@@ -78,11 +81,11 @@ export function StatTile({
   const IconEl = Icon[icon];
   const t = TONE[tone];
   return (
-    <div className="group rounded-xl border border-slate-200 bg-white p-5 shadow-[var(--ark-shadow-rest)] transition duration-200 ease-[var(--ark-ease)] hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[var(--ark-shadow-hover)]">
+    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[var(--ark-shadow-rest)]">
       <div className="flex items-start justify-between">
         <span className="text-sm text-slate-500">{label}</span>
         <span
-          className={`flex h-9 w-9 items-center justify-center rounded-lg transition duration-200 group-hover:scale-105 ${t.bg} ${t.fg}`}
+          className={`flex h-9 w-9 items-center justify-center rounded-md ${t.bg} ${t.fg}`}
         >
           <IconEl />
         </span>
@@ -99,6 +102,93 @@ export function StatTile({
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+export interface Figure {
+  label: string;
+  value: string | number;
+  /** Where the figure leads, when there is a screen behind it. */
+  href?: string;
+  /** The one key figure on the band, drawn in the brand accent. */
+  accent?: boolean;
+  /** A figure that is a problem right now. */
+  danger?: boolean;
+  note?: string;
+}
+
+/**
+ * A band of figures divided by hairlines, read left to right like a ledger
+ * line. Replaces a row of identical icon cards: one surface, figures in the
+ * display serif, and only the figures with a screen behind them are links.
+ */
+export function Figures({ items }: { items: Figure[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 lg:grid-cols-4">
+      {items.map((f) => {
+        const body = (
+          <>
+            <span className="text-sm text-slate-500">{f.label}</span>
+            <span
+              className={`mt-3 block font-[family-name:var(--font-display)] text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular-nums ${
+                f.danger ? "text-rose-600" : f.accent ? "text-[var(--ark-primary)]" : "text-slate-900"
+              }`}
+            >
+              {f.value}
+            </span>
+            {f.note && <span className="mt-2 block text-xs text-slate-500">{f.note}</span>}
+          </>
+        );
+        const cell = "block bg-white px-5 py-4";
+        return f.href ? (
+          <Link
+            key={f.label}
+            href={f.href}
+            className={`${cell} transition-colors hover:bg-slate-50 focus-visible:relative focus-visible:z-10`}
+          >
+            {body}
+          </Link>
+        ) : (
+          <div key={f.label} className={cell}>
+            {body}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A segmented choice between a few mutually exclusive options. */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: readonly { key: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-slate-300 bg-white p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.key}
+          type="button"
+          role="radio"
+          aria-checked={value === o.key}
+          onClick={() => onChange(o.key)}
+          className={`rounded px-3 py-1 text-sm transition-colors ${
+            value === o.key
+              ? "bg-[var(--ark-ink)] font-medium text-[var(--ark-ink-inverse)]"
+              : "text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
