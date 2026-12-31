@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { RowAction, RowActions } from "@/components/RowActions";
 import { exportContacts, exportMessage } from "@/lib/contactsExport";
@@ -36,6 +36,9 @@ import { PageHeader, StatTile } from "@/components/ui";
  * predicate in contactFilters is the only definition of "has email" anywhere,
  * used identically here and on the board.
  */
+/** Rows drawn at once. The rest are a page away, not in the DOM. */
+const PAGE_SIZE = 100;
+
 export default function ContactsPage() {
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   /**
@@ -109,9 +112,28 @@ export default function ContactsPage() {
   // produces a fresh array and the filter/sort below re-runs for nothing.
   const all = useMemo(() => data?.contacts ?? [], [data]);
 
+  // Deferred so typing in the search box stays instant: filtering ten thousand
+  // contacts runs after the keystroke has painted, not before it.
+  const deferredFilter = useDeferredValue(filter);
   const rows = useMemo(
-    () => sortContacts(all.filter((c) => matchesFilter(c, filter)), sort),
-    [all, filter, sort],
+    () => sortContacts(all.filter((c) => matchesFilter(c, deferredFilter)), sort),
+    [all, deferredFilter, sort],
+  );
+
+  /*
+   * Only one page of rows is in the DOM. Drawing all of a large account's
+   * contacts (10k+) froze the browser for seconds on every filter or sort.
+   * The page resets to the first whenever the filter or sort changes, keyed
+   * rather than reset in an effect.
+   */
+  const pageKey = JSON.stringify(deferredFilter) + sort.key + sort.dir;
+  const [pageState, setPageState] = useState({ key: "", page: 0 });
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = pageState.key === pageKey ? Math.min(pageState.page, pageCount - 1) : 0;
+  const setPage = (n: number) => setPageState({ key: pageKey, page: n });
+  const pageRows = useMemo(
+    () => rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+    [rows, page],
   );
 
   // Recomputed from the rows on screen, so a tile can never disagree with the
@@ -410,7 +432,7 @@ export default function ContactsPage() {
               </tr>
             )}
 
-            {rows.map((c) => {
+            {pageRows.map((c) => {
               const checked = selected.has(c._id);
               return (
                 <tr
@@ -491,6 +513,25 @@ export default function ContactsPage() {
         </table>
       </div>
 
+      {rows.length > PAGE_SIZE && (
+        <div className="mt-3 flex items-center justify-between text-sm text-slate-600">
+          <span>
+            {(page * PAGE_SIZE + 1).toLocaleString("en-IN")}–
+            {Math.min((page + 1) * PAGE_SIZE, rows.length).toLocaleString("en-IN")} of{" "}
+            {rows.length.toLocaleString("en-IN")}
+          </span>
+          <div className="flex items-center gap-1">
+            <PageButton label="First" disabled={page === 0} onClick={() => setPage(0)} />
+            <PageButton label="Previous" disabled={page === 0} onClick={() => setPage(page - 1)} />
+            <span className="px-2">
+              Page {page + 1} of {pageCount}
+            </span>
+            <PageButton label="Next" disabled={page >= pageCount - 1} onClick={() => setPage(page + 1)} />
+            <PageButton label="Last" disabled={page >= pageCount - 1} onClick={() => setPage(pageCount - 1)} />
+          </div>
+        </div>
+      )}
+
       {adding && (
         <CardDialog
           // No stage known up front: the dialog asks which pipeline, then loads
@@ -544,6 +585,19 @@ export default function ContactsPage() {
         />
       )}
     </div>
+  );
+}
+
+function PageButton({ label, disabled, onClick }: { label: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="rounded-lg border border-slate-300 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
+    >
+      {label}
+    </button>
   );
 }
 

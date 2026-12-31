@@ -36,6 +36,9 @@ interface Props {
   filtering: boolean;
 }
 
+/** Cards drawn per column before "Show more". */
+const CARD_LIMIT = 50;
+
 export function Board({
   board,
   setBoard,
@@ -53,8 +56,23 @@ export function Board({
 
   const pipelineId = board.pipeline._id;
 
+  // A map, not a .find per card: with thousands of cards and as many progress
+  // rows, the scan was millions of comparisons on every render.
+  const progressIndex = useMemo(() => {
+    const m = new Map<string, CardStageProgress>();
+    for (const p of automation?.progress ?? []) m.set(`${p.cardId}:${p.stageId}`, p);
+    return m;
+  }, [automation]);
   const progressFor = (cardId: string, stageId: string): CardStageProgress | undefined =>
-    automation?.progress.find((p) => p.cardId === cardId && p.stageId === stageId);
+    progressIndex.get(`${cardId}:${stageId}`);
+
+  /*
+   * How many cards each column draws. A column of thousands of draggable cards
+   * froze the board, so it draws the first CARD_LIMIT and offers more. It is a
+   * prefix of the column, so a drop index on screen is the same index in the
+   * full list and moves stay correct.
+   */
+  const [limits, setLimits] = useState<Record<string, number>>({});
 
   const running = useMemo(() => runningCardIds(automation), [automation]);
 
@@ -246,7 +264,8 @@ export function Board({
               className="flex flex-1 items-start gap-3 overflow-x-auto p-4"
             >
               {board.stages.map((stage, index) => {
-                const shown = visible.get(stage._id) ?? [];
+                const matching = visible.get(stage._id) ?? [];
+                const shown = matching.slice(0, limits[stage._id] ?? CARD_LIMIT);
                 return (
                 <Draggable
                   key={stage._id}
@@ -294,7 +313,7 @@ export function Board({
                           title={filtering ? "Matching cards in this stage" : undefined}
                         >
                           {filtering
-                            ? `${shown.length} of ${stage.cards?.length ?? 0}`
+                            ? `${matching.length} of ${stage.cards?.length ?? 0}`
                             : (stage.cards?.length ?? 0)}
                         </span>
                         <button
@@ -397,6 +416,17 @@ export function Board({
                               </Draggable>
                             ))}
                             {cardsProvided.placeholder}
+                            {matching.length > shown.length && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLimits((l) => ({ ...l, [stage._id]: shown.length + CARD_LIMIT * 2 }))
+                                }
+                                className="w-full rounded-lg border border-dashed border-slate-300 py-1.5 text-xs text-slate-600 hover:bg-white"
+                              >
+                                Show more ({(matching.length - shown.length).toLocaleString("en-IN")} hidden)
+                              </button>
+                            )}
                           </div>
                         )}
                       </Droppable>
