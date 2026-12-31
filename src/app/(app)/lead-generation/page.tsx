@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { Icon } from "@/components/icons";
 import { SitesTab } from "@/components/leadgen/SitesTab";
@@ -84,20 +84,14 @@ export default function LeadGenerationPage() {
     () => TABS.filter((t) => hasFeature(t.feature ?? t.key)),
     [hasFeature],
   );
-  const [active, setActive] = useState<string>("");
-
   /*
-   * What is actually on screen: an explicit click first, then the tab asked for
-   * in the URL, then the first available one.
-   *
-   * In that order so following a link opens what the link named, while clicking
-   * a tab afterwards still wins — resolving the URL last would make the tab
-   * strip stop working on any page reached by a link.
+   * The URL is the only source of the tab. A click writes ?tab= rather than
+   * local state: with local state, a click won forever and the sidebar's links
+   * to Forms / Landing Pages / Short Links stopped doing anything afterwards.
    */
-  const current =
-    tabs.find((t) => t.key === active)?.key ??
-    tabs.find((t) => t.key === requested)?.key ??
-    tabs[0]?.key;
+  const router = useRouter();
+  const setActive = (key: string) => router.replace(`/lead-generation?tab=${key}`, { scroll: false });
+  const current = tabs.find((t) => t.key === requested)?.key ?? tabs[0]?.key;
 
 
   const primary = tabs.filter((t) => t.built);
